@@ -45,4 +45,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         data.pop(CONF_SWITCH_ENTITY, None)
         hass.config_entries.async_update_entry(entry, data=data)
         entry.version = 2
+    if entry.version < 3:
+        # v3 reads a Schedule helper. Legacy weekday keys stay until the
+        # user picks a schedule entity in the options flow.
+        entry.version = 3
     return True

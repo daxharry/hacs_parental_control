@@ -4,19 +4,19 @@
   <img src="icon.png" alt="Parental Control" width="128" height="128">
 </p>
 
-Weekly schedule that **automatically turns parental control switches off** during a time window defined for each day of the week. You can select as many switches as you want.
+Applies a **Schedule helper** to one or more parental control switches: they are **turned off** while the schedule is on, and **turned back on** while it is off. You can select as many switches as you want.
 
 Originally created for **GL.iNet** parental control switches from the [ha-glinet-router](https://github.com/vithurshanselvarajah/ha-glinet-router) integration. Works with any Home Assistant switch.
 
 This HACS integration is installed directly from the repository content, without a GitHub release.
 
-Appears under **Settings → Devices & services → Integrations**. Open the entry and click **Configure** to view and edit the current weekly schedule.
+Create the weekly windows under **Settings → Devices & services → Helpers → Schedule**, then add **Parental Control** under **Integrations** and select that helper.
 
 ## Created entities
 
-- 🗓️ **Scheduler** *(switch)* — enable or suspend the schedule
-- ⏰ **Allowed period** *(binary sensor)*
-- 📅 **Weekly schedule** — current config at a glance
+- 🗓️ **Scheduler** *(switch)* — enable or suspend enforcement
+- ⏰ **Allowed period** *(binary sensor)* — on while the Schedule helper is on
+- 📅 **Weekly schedule** — linked helper at a glance
 - ⏭️ **Next change**
 - ℹ️ **Status**
 

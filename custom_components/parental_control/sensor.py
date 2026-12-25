@@ -40,7 +40,7 @@ class _ParentalControlSensorBase(SensorEntity):
 
 
 class ParentalControlScheduleSensor(_ParentalControlSensorBase):
-    """Readable view of the current weekly configuration."""
+    """Readable view of the linked Schedule helper."""
 
     _attr_translation_key = "schedule"
     _attr_icon = "mdi:calendar-week"

@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-import voluptuous as vol
+try:
+    import probatio as vol
+except ImportError:  # Home Assistant < 2026.9 still ships voluptuous
+    import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.core import callback
@@ -13,36 +16,29 @@ from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
     TextSelector,
-    TimeSelector,
 )
 
 from .const import (
     CONF_INVERT,
     CONF_NAME,
+    CONF_SCHEDULE_ENTITY,
     CONF_SWITCH_ENTITIES,
-    CONF_SWITCH_ENTITY,
-    DEFAULT_END,
-    DEFAULT_START,
     DOMAIN,
-    WEEKDAYS,
+    build_entry_data,
+    configured_schedule_entity,
+    normalize_schedule_entity,
     normalize_switch_entities,
 )
-from .schedule import schedule_summary
-
-_IDENTITY_KEYS = {CONF_NAME, CONF_SWITCH_ENTITIES, CONF_INVERT}
+from .schedule import options_placeholder_summary
 
 
 def _base_defaults() -> dict[str, Any]:
-    defaults: dict[str, Any] = {
+    return {
         CONF_NAME: "",
         CONF_INVERT: False,
         CONF_SWITCH_ENTITIES: [],
+        CONF_SCHEDULE_ENTITY: "",
     }
-    for day in WEEKDAYS:
-        defaults[f"{day}_enabled"] = False
-        defaults[f"{day}_start"] = DEFAULT_START
-        defaults[f"{day}_end"] = DEFAULT_END
-    return defaults
 
 
 def _title_from_switches(hass, entity_ids: list[str]) -> str:
@@ -76,57 +72,27 @@ def _user_schema(defaults: dict[str, Any]) -> vol.Schema:
     return vol.Schema(fields)
 
 
-def _schedule_fields(defaults: dict[str, Any]) -> dict[Any, Any]:
-    fields: dict[Any, Any] = {}
-    for day in WEEKDAYS:
-        fields[
-            vol.Required(
-                f"{day}_enabled",
-                default=bool(defaults.get(f"{day}_enabled", False)),
-            )
-        ] = BooleanSelector()
-        fields[
-            vol.Required(
-                f"{day}_start",
-                default=defaults.get(f"{day}_start") or DEFAULT_START,
-            )
-        ] = TimeSelector()
-        fields[
-            vol.Required(
-                f"{day}_end",
-                default=defaults.get(f"{day}_end") or DEFAULT_END,
-            )
-        ] = TimeSelector()
-    return fields
-
-
 def _schedule_schema(defaults: dict[str, Any]) -> vol.Schema:
-    return vol.Schema(_schedule_fields(defaults))
+    selector = EntitySelector(EntitySelectorConfig(domain="schedule"))
+    entity_id = configured_schedule_entity(defaults)
+    if entity_id:
+        return vol.Schema(
+            {vol.Required(CONF_SCHEDULE_ENTITY, default=entity_id): selector}
+        )
+    return vol.Schema({vol.Required(CONF_SCHEDULE_ENTITY): selector})
 
 
 def _options_schema(defaults: dict[str, Any]) -> vol.Schema:
-    """Single form with current switches, logic, and the weekly schedule."""
+    """Identity fields plus the linked Schedule helper."""
     fields: dict[Any, Any] = dict(_user_schema(defaults).schema)
-    fields.update(_schedule_fields(defaults))
+    fields.update(_schedule_schema(defaults).schema)
     return vol.Schema(fields)
-
-
-def _validate_schedule(user_input: dict[str, Any]) -> dict[str, str]:
-    errors: dict[str, str] = {}
-    for day in WEEKDAYS:
-        if not user_input.get(f"{day}_enabled"):
-            continue
-        start = user_input.get(f"{day}_start")
-        end = user_input.get(f"{day}_end")
-        if not start or not end or start == end:
-            errors[f"{day}_end"] = "invalid_period"
-    return errors
 
 
 class ParentalControlConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Parental Control."""
 
-    VERSION = 2
+    VERSION = 3
 
     def __init__(self) -> None:
         self._data: dict[str, Any] = _base_defaults()
@@ -165,12 +131,21 @@ class ParentalControlConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            errors = _validate_schedule(user_input)
-            if not errors:
-                self._data.update(user_input)
+            schedule_entity_id = normalize_schedule_entity(
+                user_input.get(CONF_SCHEDULE_ENTITY)
+            )
+            if not schedule_entity_id:
+                errors[CONF_SCHEDULE_ENTITY] = "no_schedule"
+            else:
+                data = build_entry_data(
+                    self._data,
+                    user_input,
+                    self._data[CONF_SWITCH_ENTITIES],
+                    schedule_entity_id,
+                )
                 return self.async_create_entry(
-                    title=self._data[CONF_NAME],
-                    data=self._data,
+                    title=data[CONF_NAME],
+                    data=data,
                 )
 
         return self.async_show_form(
@@ -205,27 +180,24 @@ class ParentalControlOptionsFlow(config_entries.OptionsFlow):
             entity_ids = normalize_switch_entities(user_input)
             if not entity_ids:
                 errors[CONF_SWITCH_ENTITIES] = "no_switches"
-            errors.update(_validate_schedule(user_input))
+            schedule_entity_id = normalize_schedule_entity(
+                user_input.get(CONF_SCHEDULE_ENTITY)
+            )
+            if not schedule_entity_id:
+                errors[CONF_SCHEDULE_ENTITY] = "no_schedule"
             if not errors:
-                name = (user_input.get(CONF_NAME) or "").strip() or current[CONF_NAME]
-                data = {
-                    **dict(self._entry.data),
-                    CONF_NAME: name,
-                    CONF_SWITCH_ENTITIES: entity_ids,
-                    CONF_INVERT: bool(user_input.get(CONF_INVERT, False)),
-                }
-                data.pop(CONF_SWITCH_ENTITY, None)
+                data = build_entry_data(
+                    dict(self._entry.data), user_input, entity_ids, schedule_entity_id
+                )
                 self.hass.config_entries.async_update_entry(
                     self._entry,
-                    title=name,
+                    title=data[CONF_NAME],
                     data=data,
                 )
-                schedule = {
-                    key: value
-                    for key, value in user_input.items()
-                    if key not in _IDENTITY_KEYS
-                }
-                return self.async_create_entry(title="", data=schedule)
+                return self.async_create_entry(
+                    title="",
+                    data={CONF_SCHEDULE_ENTITY: schedule_entity_id},
+                )
             current = {**current, **user_input}
             current[CONF_SWITCH_ENTITIES] = entity_ids
 
@@ -233,5 +205,5 @@ class ParentalControlOptionsFlow(config_entries.OptionsFlow):
             step_id="init",
             data_schema=_options_schema(current),
             errors=errors,
-            description_placeholders={"summary": schedule_summary(current)},
+            description_placeholders={"summary": options_placeholder_summary(current)},
         )

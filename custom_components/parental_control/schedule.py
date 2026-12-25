@@ -1,4 +1,4 @@
-"""Weekly schedule helpers for Parental Control."""
+"""Schedule helper readers and legacy weekly-window helpers."""
 
 from __future__ import annotations
 
@@ -6,7 +6,12 @@ from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from typing import Any
 
-from .const import DEFAULT_END, DEFAULT_START, WEEKDAYS
+from .const import (
+    DEFAULT_END,
+    DEFAULT_START,
+    WEEKDAYS,
+    configured_schedule_entity,
+)
 
 
 @dataclass(frozen=True)
@@ -163,3 +168,64 @@ def schedule_markdown(config: dict[str, Any]) -> str:
     for day in WEEKDAYS:
         lines.append(f"| {DAY_LABELS[day]} | {day_window_label(config, day)} |")
     return "\n".join(lines)
+
+
+UNAVAILABLE_STATES = ("unavailable", "unknown")
+
+
+def desired_target_on(in_allowed_period: bool, invert: bool) -> bool:
+    """Desired on/off of the parental-control switch for an allowed window."""
+    return in_allowed_period if invert else not in_allowed_period
+
+
+def schedule_entity_available(state: Any) -> bool:
+    """True when the Schedule helper currently has a usable on/off state."""
+    if state is None:
+        return False
+    return getattr(state, "state", None) not in (None, *UNAVAILABLE_STATES)
+
+
+def is_schedule_on(state: Any) -> bool:
+    """True when the Schedule helper is in its active time block."""
+    return state is not None and getattr(state, "state", None) == "on"
+
+
+def parse_next_event(value: Any) -> datetime | None:
+    """Parse a schedule next_event attribute into a datetime."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return None
+        try:
+            return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    return None
+
+
+def next_event_from_state(state: Any) -> datetime | None:
+    """Return next_event from a Schedule helper state."""
+    if state is None:
+        return None
+    attributes = getattr(state, "attributes", None) or {}
+    return parse_next_event(attributes.get("next_event"))
+
+
+def schedule_summary_from_state(state: Any, entity_id: str | None = None) -> str:
+    """One-line view of the linked Schedule helper."""
+    label = getattr(state, "name", None) or entity_id or "schedule"
+    if not schedule_entity_available(state):
+        return f"{label} unavailable"
+    return f"{label} {state.state}"
+
+
+def options_placeholder_summary(config: dict[str, Any]) -> str:
+    """Summary shown in the options flow description."""
+    entity_id = configured_schedule_entity(config)
+    if entity_id:
+        return entity_id
+    return schedule_summary(config)

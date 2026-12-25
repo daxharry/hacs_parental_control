@@ -11,42 +11,25 @@
           "invert": "Inverser la logique du switch"
         },
         "data_description": {
-          "name": "Nom affiché pour ce planning (par exemple le prénom d'un enfant).",
+          "name": "Nom affiché pour cette instance (par exemple le prénom d'un enfant).",
           "switch_entity_ids": "Switchs qui seront éteints pendant la plage autorisée. Vous pouvez en sélectionner autant que vous voulez.",
           "invert": "Cochez cette option si les switchs doivent être allumés (au lieu d'être éteints) pendant la plage autorisée."
         }
       },
       "schedule": {
-        "title": "Planning hebdomadaire",
-        "description": "Pour chaque jour de la semaine, activez une plage horaire pendant laquelle les switchs sélectionnés sont éteints automatiquement. En dehors de cette plage, ils sont rallumés. Si l'heure de début est postérieure à l'heure de fin, la plage continue après minuit.",
+        "title": "Helper planning",
+        "description": "Créez d'abord un helper Planning si besoin : Paramètres → Appareils et services → Helpers → Créer un helper → Planning. Les plages de ce helper sont les plages autorisées. Une plage qui traverse minuit se fait en deux blocs (soir jusqu'à 24:00 et matin à partir de 00:00).",
         "data": {
-          "monday_enabled": "Lundi — activer la plage",
-          "monday_start": "Lundi — début",
-          "monday_end": "Lundi — fin",
-          "tuesday_enabled": "Mardi — activer la plage",
-          "tuesday_start": "Mardi — début",
-          "tuesday_end": "Mardi — fin",
-          "wednesday_enabled": "Mercredi — activer la plage",
-          "wednesday_start": "Mercredi — début",
-          "wednesday_end": "Mercredi — fin",
-          "thursday_enabled": "Jeudi — activer la plage",
-          "thursday_start": "Jeudi — début",
-          "thursday_end": "Jeudi — fin",
-          "friday_enabled": "Vendredi — activer la plage",
-          "friday_start": "Vendredi — début",
-          "friday_end": "Vendredi — fin",
-          "saturday_enabled": "Samedi — activer la plage",
-          "saturday_start": "Samedi — début",
-          "saturday_end": "Samedi — fin",
-          "sunday_enabled": "Dimanche — activer la plage",
-          "sunday_start": "Dimanche — début",
-          "sunday_end": "Dimanche — fin"
+          "schedule_entity_id": "Helper planning"
+        },
+        "data_description": {
+          "schedule_entity_id": "Quand ce planning est actif, les switchs sélectionnés sont éteints (accès autorisé). Quand il est inactif, ils sont rallumés."
         }
       }
     },
     "error": {
-      "invalid_period": "Le début et la fin doivent être différents lorsque le jour est activé.",
-      "no_switches": "Sélectionnez au moins un switch."
+      "no_switches": "Sélectionnez au moins un switch.",
+      "no_schedule": "Sélectionnez un helper planning."
     },
     "abort": {
       "already_configured": "Ces switchs ont déjà un planning de contrôle parental."
@@ -56,43 +39,24 @@
     "step": {
       "init": {
         "title": "Contrôle parental",
-        "description": "Planning actuel : {summary}. Modifiez les switchs et les plages ci-dessous, puis validez.",
+        "description": "Les plages horaires sont définies sur un helper Planning (Paramètres → Appareils et services → Helpers). Sélectionnez-le ci-dessous. Actuel : {summary}.",
         "data": {
           "name": "Nom",
           "switch_entity_ids": "Switchs de contrôle parental",
           "invert": "Inverser la logique du switch",
-          "monday_enabled": "Lundi — activer la plage",
-          "monday_start": "Lundi — début",
-          "monday_end": "Lundi — fin",
-          "tuesday_enabled": "Mardi — activer la plage",
-          "tuesday_start": "Mardi — début",
-          "tuesday_end": "Mardi — fin",
-          "wednesday_enabled": "Mercredi — activer la plage",
-          "wednesday_start": "Mercredi — début",
-          "wednesday_end": "Mercredi — fin",
-          "thursday_enabled": "Jeudi — activer la plage",
-          "thursday_start": "Jeudi — début",
-          "thursday_end": "Jeudi — fin",
-          "friday_enabled": "Vendredi — activer la plage",
-          "friday_start": "Vendredi — début",
-          "friday_end": "Vendredi — fin",
-          "saturday_enabled": "Samedi — activer la plage",
-          "saturday_start": "Samedi — début",
-          "saturday_end": "Samedi — fin",
-          "sunday_enabled": "Dimanche — activer la plage",
-          "sunday_start": "Dimanche — début",
-          "sunday_end": "Dimanche — fin"
+          "schedule_entity_id": "Helper planning"
         },
         "data_description": {
-          "name": "Nom affiché pour ce planning (par exemple le prénom d'un enfant).",
+          "name": "Nom affiché pour cette instance (par exemple le prénom d'un enfant).",
           "switch_entity_ids": "Switchs qui seront éteints pendant la plage autorisée. Vous pouvez en sélectionner autant que vous voulez.",
-          "invert": "Cochez cette option si les switchs doivent être allumés (au lieu d'être éteints) pendant la plage autorisée."
+          "invert": "Cochez cette option si les switchs doivent être allumés (au lieu d'être éteints) pendant la plage autorisée.",
+          "schedule_entity_id": "Quand ce planning est actif, les switchs sélectionnés sont éteints (accès autorisé). Quand il est inactif, ils sont rallumés."
         }
       }
     },
     "error": {
-      "invalid_period": "Le début et la fin doivent être différents lorsque le jour est activé.",
-      "no_switches": "Sélectionnez au moins un switch."
+      "no_switches": "Sélectionnez au moins un switch.",
+      "no_schedule": "Sélectionnez un helper planning."
     }
   },
   "entity": {
